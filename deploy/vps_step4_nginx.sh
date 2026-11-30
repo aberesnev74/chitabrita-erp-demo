@@ -23,7 +23,8 @@ fail() {
 
 [ "$(id -u)" -eq 0 ] || fail "запускать от root"
 command -v nginx >/dev/null 2>&1 || fail "нет nginx"
-command -v certbot >/dev/null 2>&1 || fail "нет certbot"
+[ -x /usr/local/sbin/certbot-system ] \
+    || fail "нет штатного запускатора /usr/local/sbin/certbot-system"
 
 if ! getent ahostsv4 "$DOMAIN" | grep -q .; then
     fail "DNS $DOMAIN ещё не разрешается; добавьте A-запись и подождите"
@@ -57,7 +58,7 @@ if ! nginx -t; then
 fi
 systemctl reload nginx
 
-certbot certonly --webroot -w "$ACME_ROOT" -d "$DOMAIN" \
+/usr/local/sbin/certbot-system certonly --webroot -w "$ACME_ROOT" -d "$DOMAIN" \
     --non-interactive --agree-tos --keep-until-expiring
 
 [ -f "$CERT" ] || fail "сертификат не выпущен"
