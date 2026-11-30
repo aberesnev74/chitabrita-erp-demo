@@ -48,7 +48,7 @@ docker compose -f ops/docker-compose.yml up -d db egress
 docker compose -f ops/docker-compose.yml run --rm dev python -m ops.scripts.provision_roles
 docker compose -f ops/docker-compose.yml run --rm dev alembic upgrade head
 docker compose -f ops/docker-compose.yml run --rm dev python -m demo.seed_demo
-docker compose -f ops/docker-compose.yml run --rm --service-ports dev python -m chitabrita_erp
+docker compose -f ops/docker-compose.yml up -d demo worker
 ```
 
 Приложение: `http://127.0.0.1:8000`. Порт публикуется только на localhost.
@@ -94,7 +94,7 @@ lint, types, tests, migrations, restore, secrets. Deploy в демо нет.
 
 - Не заданы переменные в `ops/.env` — `docker compose` завершается с ошибкой.
 - На Windows-хосте `python` — заглушка Microsoft Store; запускать в контейнере.
-- Порт не открывается: нужен `--service-ports` у `docker compose run`.
+- Порт не открывается: сервис `demo` должен быть запущен через `up -d demo`.
 - Страница `/status` показывает устаревший heartbeat или копию без
   подтверждения — проверить worker и восстановление.
 - `gitleaks` без версии может отличаться от CI; использовать 8.21.2.

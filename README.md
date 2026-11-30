@@ -1,5 +1,7 @@
 # ChitaBrita ERP — демонстрационный срез
 
+![CI](https://github.com/aberesnev74/chitabrita-erp-demo/actions/workflows/ci.yml/badge.svg)
+
 Демонстрационная копия первого вертикального среза мини-ERP сети мини-пекарен.
 Показывает один законченный сценарий: карточка товара, продажная цена с
 историей, аудит и очередь исходящих изменений.
@@ -29,9 +31,13 @@
 
 ![Карточка после сохранения](images/04-card.png)
 
-![Цена и история](images/05-price.png)
+![Изменение цены](images/05-price.png)
 
 ![Страница состояния](images/06-status.png)
+
+Скриншот состояния снят после локальной проверки копии
+`bash ops/scripts/backup_check.sh`; в свежем клоне до этой команды копия
+будет «не подтверждена».
 
 ## Быстрый старт
 
@@ -44,10 +50,10 @@ docker compose -f ops/docker-compose.yml up -d db egress
 docker compose -f ops/docker-compose.yml run --rm dev python -m ops.scripts.provision_roles
 docker compose -f ops/docker-compose.yml run --rm dev alembic upgrade head
 docker compose -f ops/docker-compose.yml run --rm dev python -m demo.seed_demo
-docker compose -f ops/docker-compose.yml run --rm --service-ports dev python -m chitabrita_erp
+docker compose -f ops/docker-compose.yml up -d demo worker
 ```
 
-Открыть `http://127.0.0.1:8000`.
+Открыть `http://127.0.0.1:8000`. Остановить: `docker compose -f ops/docker-compose.yml down`.
 
 Демо-вход: `demo` / `DemoPass123!`.
 
@@ -95,7 +101,8 @@ docker compose -f ops/docker-compose.yml run --rm dev mypy src
 ```
 
 CI в `.github/workflows/ci.yml`: lint, types, tests, migrations, restore,
-secrets (gitleaks). Боевой Deploy в демо не входит.
+secrets (gitleaks). Боевой Deploy в демо не входит. Текущий прогон:
+[Actions](https://github.com/aberesnev74/chitabrita-erp-demo/actions).
 
 ## Ограничения демо
 

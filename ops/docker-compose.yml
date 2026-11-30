@@ -112,6 +112,12 @@ services:
       # Docker не публикует порт контейнера, подключённого только к internal.
       - demo_net
 
+  # Worker для heartbeat на странице состояния.
+  worker:
+    extends:
+      service: dev
+    command: ["python", "-m", "chitabrita_erp.worker"]
+
 volumes:
   pgdata:
     name: chitabrita-erp-demo-pgdata
