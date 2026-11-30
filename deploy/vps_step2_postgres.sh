@@ -83,8 +83,16 @@ if [ ! -f "$SETUP_ENV" ]; then
                     APP_SALES APP_INTEGRATION APP_PRODUCTION APP_ACCESS APP_AUDIT APP_API; do
             printf 'ERP_ROLE_PASSWORD_%s=%s\n' "$role" "$(openssl rand -hex 24)"
         done
-        printf 'BACKUP_ADMIN_DATABASE_URL=postgresql+psycopg:///chitabrita_demo?host=/var/run/postgresql&port=%s\n' "$PORT"
+        printf "BACKUP_ADMIN_DATABASE_URL='postgresql+psycopg:///chitabrita_demo?host=/var/run/postgresql&port=%s'\n" "$PORT"
     } > "$SETUP_ENV"
+fi
+
+# Ранняя версия писала URL без кавычек: `&` обрывает строку при чтении.
+if grep -q '^BACKUP_ADMIN_DATABASE_URL=postgresql' "$SETUP_ENV"; then
+    grep -v '^BACKUP_ADMIN_DATABASE_URL=' "$SETUP_ENV" > "${SETUP_ENV}.new"
+    printf "BACKUP_ADMIN_DATABASE_URL='postgresql+psycopg:///chitabrita_demo?host=/var/run/postgresql&port=%s'\n" "$PORT" \
+        >> "${SETUP_ENV}.new"
+    mv "${SETUP_ENV}.new" "$SETUP_ENV"
 fi
 chown root:postgres "$SETUP_ENV"
 chmod 640 "$SETUP_ENV"
