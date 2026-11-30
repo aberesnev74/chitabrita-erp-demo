@@ -127,16 +127,13 @@ chmod 640 "$APP_ENV"
 runuser -u postgres -- bash -c \
     "set -a; . '$SETUP_ENV'; set +a; cd '$APP_DIR'; '$VENV/bin/python' -m ops.scripts.provision_roles"
 
-# Миграции — под erp_migrator, как в штатном контуре.
-set -a
-# shellcheck disable=SC1090
-. "$APP_ENV"
-set +a
-cd "$APP_DIR"
-"$VENV/bin/alembic" upgrade head
+# Миграции — под erp_migrator; административное подключение — postgres peer.
+# Поэтому процесс запускается от postgres, а не от root.
+runuser -u postgres -- bash -c \
+    "set -a; . '$SETUP_ENV'; . '$APP_ENV'; set +a; cd '$APP_DIR'; PYTHONDONTWRITEBYTECODE=1 '$VENV/bin/alembic' upgrade head"
 
 # Демо-данные: администратор — postgres через peer, приложение — app_api.
 runuser -u postgres -- bash -c \
-    "set -a; . '$SETUP_ENV'; . '$APP_ENV'; set +a; cd '$APP_DIR'; '$VENV/bin/python' -m demo.seed_demo"
+    "set -a; . '$SETUP_ENV'; . '$APP_ENV'; set +a; cd '$APP_DIR'; PYTHONDONTWRITEBYTECODE=1 '$VENV/bin/python' -m demo.seed_demo"
 
 printf 'STEP2_OK\n'
