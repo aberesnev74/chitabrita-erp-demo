@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Главная — ChitaBrita ERP{% endblock %}
+
+{% block content %}
+<h1>ChitaBrita ERP</h1>
+<div class="card">
+  <p>Вы вошли как {{ username }}. Разделы появятся в следующих задачах.</p>
+</div>
+<form method="post" action="/logout" class="actions">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="button">Выйти</button>
+</form>
+{% endblock %}

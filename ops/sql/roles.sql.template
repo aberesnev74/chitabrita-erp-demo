@@ -1,0 +1,29 @@
+-- Шаблон ролей R0-local (Task 6) и первого среза (Task 2).
+--
+-- Пароли в тексте не хранятся. Рабочая выдача выполняется скриптом
+-- ops/scripts/provision_roles.py: имена ролей подставляются через
+-- psycopg.sql.Identifier, пароли — через psycopg.sql.Literal, SQL с паролем
+-- не печатается. Этот файл — перечень ролей и напоминание о том, что каждая
+-- роль с LOGIN имеет пароль; исполнять его вручную вместо скрипта не нужно.
+--
+-- erp_migrator используется только миграциями; app_api — приложение первого
+-- среза; девять app_* — рабочие роли по одной на схему. Владельцы домена
+-- создаются NOLOGIN: они владеют таблицами и функциями своего домена, но
+-- не подключаются к базе самостоятельно.
+
+CREATE ROLE erp_migrator LOGIN;
+CREATE ROLE app_core LOGIN;
+CREATE ROLE app_recipes LOGIN;
+CREATE ROLE app_pricing LOGIN;
+CREATE ROLE app_inventory LOGIN;
+CREATE ROLE app_sales LOGIN;
+CREATE ROLE app_integration LOGIN;
+CREATE ROLE app_production LOGIN;
+CREATE ROLE app_access LOGIN;
+CREATE ROLE app_audit LOGIN;
+CREATE ROLE app_api LOGIN;
+
+CREATE ROLE app_core_owner NOLOGIN;
+CREATE ROLE app_pricing_owner NOLOGIN;
+CREATE ROLE app_integration_owner NOLOGIN;
+CREATE ROLE app_audit_owner NOLOGIN;

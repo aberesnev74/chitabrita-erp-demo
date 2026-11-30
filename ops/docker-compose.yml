@@ -1,0 +1,127 @@
+name: chitabrita-erp-demo
+
+# Контур изоляции разработки (D-32).
+# - db: только внутренняя сеть, без выхода в интернет;
+# - egress: единственный сервис с выходом в интернет, Squid с allowlist;
+# - dev: внутренние сети db_net и egress_net, прямого выхода нет, HTTP(S)_PROXY
+#   указывают на egress. Адрес VPS и Эвотор недостижимы отсутствием маршрута.
+#
+# Запуск агента: docker compose -f ops/docker-compose.yml run --rm -e ANTHROPIC_API_KEY dev claude
+# Ключ передаётся при запуске и в репозитории не хранится.
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: chitabrita_test
+      POSTGRES_USER: erp_dev
+      # Пароль только из переменной окружения; значения по умолчанию нет.
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
+    volumes:
+      # Постоянный volume: данные тестовой базы переживают пересоздание контейнера.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp_dev -d chitabrita_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - db_net
+    # Порт 5432 наружу не публикуется.
+
+  egress:
+    image: ubuntu/squid:latest
+    volumes:
+      - ./egress/squid.conf:/etc/squid/squid.conf:ro
+      - ./egress/allowlist.txt:/etc/squid/allowlist.txt:ro
+    networks:
+      - egress_net
+      - internet
+
+  dev:
+    build:
+      context: ..
+      dockerfile: ops/Dockerfile
+    image: chitabrita-erp-dev:r0-local
+    working_dir: /workspace
+    volumes:
+      # Монтируется только ERP/, не корень проекта.
+      - ../:/workspace
+    environment:
+      HTTP_PROXY: http://egress:3128
+      HTTPS_PROXY: http://egress:3128
+      http_proxy: http://egress:3128
+      https_proxy: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1,db
+      no_proxy: localhost,127.0.0.1,db
+      PYTHONPATH: /workspace/src
+      # Внутри контейнера слушаем все интерфейсы; наружу порт опубликован
+      # только на 127.0.0.1 хоста.
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      # Пароли ролей PostgreSQL: те же имена читает ops/scripts/provision_roles.py.
+      # Значения задаются в ops/.env (в Git не попадает) или в окружении оболочки.
+      ERP_ROLE_PASSWORD_ERP_MIGRATOR: "${ERP_ROLE_PASSWORD_ERP_MIGRATOR:?ERP_ROLE_PASSWORD_ERP_MIGRATOR is required}"
+      ERP_ROLE_PASSWORD_APP_CORE: "${ERP_ROLE_PASSWORD_APP_CORE:?ERP_ROLE_PASSWORD_APP_CORE is required}"
+      ERP_ROLE_PASSWORD_APP_RECIPES: "${ERP_ROLE_PASSWORD_APP_RECIPES:?ERP_ROLE_PASSWORD_APP_RECIPES is required}"
+      ERP_ROLE_PASSWORD_APP_PRICING: "${ERP_ROLE_PASSWORD_APP_PRICING:?ERP_ROLE_PASSWORD_APP_PRICING is required}"
+      ERP_ROLE_PASSWORD_APP_INVENTORY: "${ERP_ROLE_PASSWORD_APP_INVENTORY:?ERP_ROLE_PASSWORD_APP_INVENTORY is required}"
+      ERP_ROLE_PASSWORD_APP_SALES: "${ERP_ROLE_PASSWORD_APP_SALES:?ERP_ROLE_PASSWORD_APP_SALES is required}"
+      ERP_ROLE_PASSWORD_APP_INTEGRATION: "${ERP_ROLE_PASSWORD_APP_INTEGRATION:?ERP_ROLE_PASSWORD_APP_INTEGRATION is required}"
+      ERP_ROLE_PASSWORD_APP_PRODUCTION: "${ERP_ROLE_PASSWORD_APP_PRODUCTION:?ERP_ROLE_PASSWORD_APP_PRODUCTION is required}"
+      ERP_ROLE_PASSWORD_APP_ACCESS: "${ERP_ROLE_PASSWORD_APP_ACCESS:?ERP_ROLE_PASSWORD_APP_ACCESS is required}"
+      ERP_ROLE_PASSWORD_APP_AUDIT: "${ERP_ROLE_PASSWORD_APP_AUDIT:?ERP_ROLE_PASSWORD_APP_AUDIT is required}"
+      ERP_ROLE_PASSWORD_APP_API: "${ERP_ROLE_PASSWORD_APP_API:?ERP_ROLE_PASSWORD_APP_API is required}"
+      # Раздельные подключения (C-04): приложение и аудит — рабочие роли,
+      # миграции — erp_migrator. Пароли приходят только из окружения.
+      DATABASE_URL_APP_ACCESS: "postgresql+psycopg://app_access:${ERP_ROLE_PASSWORD_APP_ACCESS}@db:5432/chitabrita_test"
+      DATABASE_URL_APP_AUDIT: "postgresql+psycopg://app_audit:${ERP_ROLE_PASSWORD_APP_AUDIT}@db:5432/chitabrita_test"
+      DATABASE_URL_APP_API: "postgresql+psycopg://app_api:${ERP_ROLE_PASSWORD_APP_API}@db:5432/chitabrita_test"
+      MIGRATION_DATABASE_URL: "postgresql+psycopg://erp_migrator:${ERP_ROLE_PASSWORD_ERP_MIGRATOR}@db:5432/chitabrita_test"
+      # Административное подключение остаётся служебным: только для локальных
+      # копий и восстановления, в приложение не передаётся.
+      BACKUP_ADMIN_DATABASE_URL: "postgresql+psycopg://erp_dev:${POSTGRES_PASSWORD}@db:5432/chitabrita_test"
+      # Секрет сессии: значение только из окружения, минимум 32 символа.
+      # В репозитории значения нет; для локального контура — в ops/.env.
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET is required}"
+    networks:
+      - db_net
+      - egress_net
+    depends_on:
+      db:
+        condition: service_healthy
+      egress:
+        condition: service_started
+    ports:
+      # Только локальный доступ: демонстрационный контур не публикуется наружу.
+      - "127.0.0.1:8000:8000"
+    init: true
+    command: ["sleep", "infinity"]
+
+  # Демонстрационный процесс: то же окружение, что у dev, но сразу запускает
+  # приложение и публикует порт только на localhost.
+  demo:
+    extends:
+      service: dev
+    command: ["python", "-m", "chitabrita_erp"]
+    networks:
+      - db_net
+      - egress_net
+      # Отдельная невнутренняя сеть нужна только для публикации порта:
+      # Docker не публикует порт контейнера, подключённого только к internal.
+      - demo_net
+
+volumes:
+  pgdata:
+    name: chitabrita-erp-demo-pgdata
+
+networks:
+  db_net:
+    internal: true
+  egress_net:
+    internal: true
+  # Единственная сеть с выходом в интернет. К ней подключён только egress.
+  internet: {}
+  # Только для публикации порта демо на localhost; приложение сюда не ходит.
+  demo_net: {}

@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if mode == "create" %}Новая карточка{% else %}Карточка {{ cat }}{% endif %} — ChitaBrita ERP
+{% endblock %}
+
+{% block content %}
+<style>
+  .catalog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .catalog-form label {
+    margin-bottom: -0.5rem;
+  }
+
+  .catalog-form input,
+  .catalog-form select {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 1.125rem;
+  }
+
+  .catalog-form input[type="checkbox"] {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-height: auto;
+    padding: 0;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .checkbox-row label {
+    margin-bottom: 0;
+  }
+
+  .catalog-form input:focus-visible,
+  .catalog-form select:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .form-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .form-actions .button.secondary {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .banner {
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+  }
+
+  .banner.draft,
+  .banner.warn {
+    background: #fdf3e3;
+    color: #6b4a12;
+    border-color: #e6c98c;
+  }
+
+  .banner.ok {
+    background: #eaf4e6;
+    color: #2f5a22;
+    border-color: #b8d6a8;
+  }
+
+  .banner.readonly {
+    background: #f2efe9;
+    color: var(--muted);
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+</style>
+
+<h1>
+  {% if mode == "create" %}Новая карточка{% else %}Карточка {{ cat }}{% endif %}
+</h1>
+
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+{% if card_status == "draft" %}
+<p class="banner draft">
+  Статус: черновик. Не хватает закупочной цены или группы — карточка
+  сохраняется, но не отправляется в обмен.
+</p>
+{% endif %}
+
+{% if saved %}
+<p class="banner ok">Сохранено.</p>
+{% endif %}
+
+{% if read_only %}
+<p class="banner readonly">
+  Импортированная карточка доступна только для чтения: изменить её нельзя.
+</p>
+{% endif %}
+
+{% if price_unusual %}
+<p class="banner warn" role="status" data-unusual-price="1">
+  Действующая цена нулевая — необычная. Продажа не запрещена; проверьте значение.
+</p>
+{% endif %}
+
+<form
+  method="post"
+  action="{% if mode == 'create' %}/catalog{% else %}/catalog/{{ cat }}{% endif %}"
+  class="card catalog-form"
+>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  {% if mode == "create" %}
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  {% else %}
+  <input type="hidden" name="expected_version" value="{{ expected_version }}">
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  {% endif %}
+
+  <label for="name">Название</label>
+  <input
+    id="name"
+    name="name"
+    type="text"
+    value="{{ values.name }}"
+    maxlength="255"
+    autocomplete="off"
+    required
+    {% if read_only %}disabled{% endif %}
+  >
+
+  <label for="group_id">Группа</label>
+  <select id="group_id" name="group_id" {% if read_only %}disabled{% endif %}>
+    <option value="">Без группы (черновик)</option>
+    {% for group in groups %}
+    <option value="{{ group.id }}" {% if values.group_id == group.id %}selected{% endif %}>
+      {{ group.name }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <label for="unit">Единица измерения</label>
+  <input
+    id="unit"
+    name="unit"
+    type="text"
+    value="{{ values.unit }}"
+    maxlength="32"
+    autocomplete="off"
+    required
+    {% if read_only %}disabled{% endif %}
+  >
+
+  <label for="price">Продажная цена, ₽</label>
+  <input
+    id="price"
+    name="price"
+    type="text"
+    inputmode="decimal"
+    value="{{ values.price }}"
+    autocomplete="off"
+    required
+    {% if read_only %}disabled{% endif %}
+  >
+
+  <label for="cost_price">Закупочная цена, ₽</label>
+  <input
+    id="cost_price"
+    name="cost_price"
+    type="text"
+    inputmode="decimal"
+    value="{{ values.cost_price }}"
+    autocomplete="off"
+    {% if read_only %}disabled{% endif %}
+  >
+  <p class="hint">Без закупочной цены карточка сохранится черновиком.</p>
+
+  <label for="type">Тип карточки</label>
+  <select id="type" name="type" {% if read_only %}disabled{% endif %}>
+    <option value="resale" {% if values.type == "resale" %}selected{% endif %}>Товар</option>
+    <option value="produced" {% if values.type == "produced" %}selected{% endif %}>Изготовляемый</option>
+    <option value="service" {% if values.type == "service" %}selected{% endif %}>Услуга</option>
+  </select>
+
+  <label for="tax">Налог</label>
+  <input
+    id="tax"
+    name="tax"
+    type="text"
+    value="{{ values.tax }}"
+    maxlength="64"
+    autocomplete="off"
+    {% if read_only %}disabled{% endif %}
+  >
+
+  <label for="measure_name">Единица в чеке</label>
+  <input
+    id="measure_name"
+    name="measure_name"
+    type="text"
+    value="{{ values.measure_name }}"
+    maxlength="64"
+    autocomplete="off"
+    {% if read_only %}disabled{% endif %}
+  >
+
+  <div class="checkbox-row">
+    <input
+      id="sellable"
+      name="sellable"
+      type="checkbox"
+      value="1"
+      {% if values.sellable %}checked{% endif %}
+      {% if read_only %}disabled{% endif %}
+    >
+    <label for="sellable">Разрешить продажу</label>
+  </div>
+
+  {% if not read_only %}
+  <div class="form-actions">
+    <button type="submit" class="button">Сохранить</button>
+    {% if mode == "edit" %}
+    <a class="button secondary" href="/catalog/{{ cat }}/price">Изменить цену</a>
+    {% endif %}
+    <a class="button secondary" href="/catalog">Вернуться к каталогу</a>
+  </div>
+  {% else %}
+  <a class="button secondary" href="/catalog">Вернуться к каталогу</a>
+  {% endif %}
+</form>
+{% endblock %}

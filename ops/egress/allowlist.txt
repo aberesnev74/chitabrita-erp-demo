@@ -1,0 +1,8 @@
+# Разрешённые домены единственного выхода в интернет (squid acl dstdomain).
+# Только модель и реестры пакетов. Домены проекта и адреса VPS и Эвотора
+# сюда не добавляются ни при каких условиях.
+api.anthropic.com
+pypi.org
+files.pythonhosted.org
+registry.npmjs.org
+ollama.com

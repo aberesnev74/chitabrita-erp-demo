@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Состояние — ChitaBrita ERP{% endblock %}
+
+{% block content %}
+<h1>Состояние</h1>
+
+<div class="card">
+  <h2>База данных</h2>
+  <p>Связь: <strong>{{ "доступна" if database_available else "недоступна" }}</strong></p>
+</div>
+
+<div class="card">
+  <h2>Heartbeat worker</h2>
+  {% if heartbeats %}
+  <ul class="status-list">
+    {% for item in heartbeats %}
+    <li>
+      {{ item.worker_name }}:
+      {% if item.age_seconds is not none %}{{ "%.0f"|format(item.age_seconds) }} с назад{% else %}нет отметки{% endif %},
+      <strong>{{ "устарел" if item.stale else "свежий" }}</strong>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif heartbeat_available %}
+  <p>Записей нет: heartbeat устарел, worker не оставлял успешных отметок.</p>
+  {% else %}
+  <p>Нет данных: журнал heartbeat недоступен.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Последняя копия</h2>
+  <p>Время: {{ backup_time }}</p>
+  <p>
+    Статус: <strong>{{ backup.label }}</strong>
+    {% if backup.dump_name %}({{ backup.dump_name }}){% endif %}
+  </p>
+</div>
+{% endblock %}

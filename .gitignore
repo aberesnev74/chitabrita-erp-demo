@@ -1,0 +1,23 @@
+# Рабочий каталог SDD — не коммитится
+.superpowers/
+
+# Секреты и локальная конфигурация
+.env
+
+# Дампы и резервные копии
+*.dump
+*.backup
+pgdata/
+var/backups/last_backup.json
+
+# Отметки оператора о неизвестном результате действия
+var/operator-state/
+
+# Локальные выпуски и собранные пакеты — не коммитятся
+var/releases/
+dist/
+
+# Python
+__pycache__/
+.venv/
+.worktrees/

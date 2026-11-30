@@ -1,0 +1,221 @@
+# Конвейер проверок и сборки выпуска Deploy первого среза.
+#
+# Файл описывает проверки; создание репозитория GitHub, push и merge в задачу
+# не входят. Значения ниже — синтетические пароли тестовой базы CI, не секреты
+# и не строки подключений боевых систем.
+#
+# Сторонние Actions закреплены полным 40-символьным commit SHA, не тегом.
+# Источник значений получен read-only 2026-11-25:
+#   git ls-remote https://github.com/actions/checkout refs/tags/v4.2.2
+#       -> 11bd71901bbe5b1630ceea73d27597364c9af683 (v4.2.2)
+#   git ls-remote https://github.com/actions/setup-python refs/tags/v5.3.0
+#       -> 0b93645e9fea7318ecaed2b359559ac225c90a2b (v5.3.0)
+#
+# Порядок до первого push (локально, вручную):
+#   1) py -3 -m pytest tests/deploy/test_ci_config.py tests/deploy/test_bundle.py -q
+#   2) gitleaks detect --source ERP --redact
+#   3) только при чистом результате код попадает во внешний сервис (push/PR).
+#   4) job secrets повторяет поиск gitleaks на сервере.
+# GitHub-репозиторий не создаётся, push и merge не выполняются в этой задаче.
+#
+# Все четыре строки подключений заданы явно: тесты, миграции и восстановление
+# используют разные процессные настройки (Task 2), каждая требует свою
+# переменную (C-04).
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+  # Тестовая PostgreSQL сервиса CI. Пароль только для CI, не секрет.
+  POSTGRES_DB: chitabrita_test
+  POSTGRES_USER: erp_dev
+  POSTGRES_PASSWORD: ci_postgres_password
+
+  # Раздельные подключения: рабочая роль приложения, аудит, миграции,
+  # административное копирование (C-04).
+  DATABASE_URL_APP_ACCESS: postgresql+psycopg://app_access:ci_app_access_password@127.0.0.1:5432/chitabrita_test
+  DATABASE_URL_APP_AUDIT: postgresql+psycopg://app_audit:ci_app_audit_password@127.0.0.1:5432/chitabrita_test
+  DATABASE_URL_APP_API: postgresql+psycopg://app_api:ci_app_api_password@127.0.0.1:5432/chitabrita_test
+  MIGRATION_DATABASE_URL: postgresql+psycopg://erp_migrator:ci_migrator_password@127.0.0.1:5432/chitabrita_test
+  BACKUP_ADMIN_DATABASE_URL: postgresql+psycopg://erp_dev:ci_postgres_password@127.0.0.1:5432/chitabrita_test
+
+  # Пароли ролей для провижининга: те же имена читает ops/scripts/provision_roles.py.
+  ERP_ROLE_PASSWORD_ERP_MIGRATOR: ci_migrator_password
+  ERP_ROLE_PASSWORD_APP_CORE: ci_app_core_password
+  ERP_ROLE_PASSWORD_APP_RECIPES: ci_app_recipes_password
+  ERP_ROLE_PASSWORD_APP_PRICING: ci_app_pricing_password
+  ERP_ROLE_PASSWORD_APP_INVENTORY: ci_app_inventory_password
+  ERP_ROLE_PASSWORD_APP_SALES: ci_app_sales_password
+  ERP_ROLE_PASSWORD_APP_INTEGRATION: ci_app_integration_password
+  ERP_ROLE_PASSWORD_APP_PRODUCTION: ci_app_production_password
+  ERP_ROLE_PASSWORD_APP_ACCESS: ci_app_access_password
+  ERP_ROLE_PASSWORD_APP_AUDIT: ci_app_audit_password
+  ERP_ROLE_PASSWORD_APP_API: ci_app_api_password
+
+  # Секрет сессии CI: минимум 32 символа, только для тестов.
+  SESSION_SECRET: ci_session_secret_0123456789abcdef0123456789abcdef
+  COOKIE_SECURE: "false"
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Установить зависимости
+        run: |
+          pip install uv
+          uv sync --frozen --no-install-project
+      - name: Проверка стиля
+        run: uv run ruff check .
+
+  types:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Установить зависимости
+        run: |
+          pip install uv
+          uv sync --frozen --no-install-project
+      - name: Проверка типов
+        run: uv run mypy src
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: chitabrita_test
+          POSTGRES_USER: erp_dev
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U erp_dev -d chitabrita_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # test_branch_inventory проверяет, что коммит интеграционной ветки
+          # есть в истории; мелкий checkout его не содержит.
+          fetch-depth: 0
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Установить зависимости
+        run: |
+          pip install uv
+          uv sync --frozen --no-install-project
+      - name: PostgreSQL клиент и сервер
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16 postgresql-16
+      - name: Выдать роли PostgreSQL
+        run: uv run python -m ops.scripts.provision_roles
+      - name: Тесты
+        run: uv run pytest -q
+
+  migrations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: chitabrita_test
+          POSTGRES_USER: erp_dev
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U erp_dev -d chitabrita_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Установить зависимости
+        run: |
+          pip install uv
+          uv sync --frozen --no-install-project
+      - name: Выдать роли PostgreSQL
+        run: uv run python -m ops.scripts.provision_roles
+      - name: Миграции вверх
+        run: uv run alembic upgrade head
+      - name: Откат миграций
+        run: uv run alembic downgrade base
+      - name: Миграции вверх после отката
+        run: uv run alembic upgrade head
+
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: chitabrita_test
+          POSTGRES_USER: erp_dev
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U erp_dev -d chitabrita_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Установить зависимости
+        run: |
+          pip install uv
+          uv sync --frozen --no-install-project
+      - name: Клиент PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16
+      - name: Выдать роли PostgreSQL
+        run: uv run python -m ops.scripts.provision_roles
+      - name: Копия, восстановление и сверка
+        run: uv run bash ops/scripts/backup_check.sh
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Установить gitleaks
+        # Версия зафиксирована: конфигурация .gitleaks.toml рассчитана на неё.
+        run: |
+          GITLEAKS_VERSION=8.21.2
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+      - name: Поиск секретов
+        run: gitleaks detect --source . --redact --verbose

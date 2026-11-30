@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Каталог — ChitaBrita ERP{% endblock %}
+
+{% block content %}
+<style>
+  .catalog-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .catalog-filters label {
+    margin-bottom: -0.5rem;
+  }
+
+  .catalog-filters input[type="search"],
+  .catalog-filters select {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 1.125rem;
+  }
+
+  .catalog-actions {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .catalog-actions .button {
+    flex: 1;
+  }
+
+  .button.secondary {
+    background: var(--surface);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+
+  th,
+  td {
+    padding: 0.5rem 0.4rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    white-space: nowrap;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .pagination .button {
+    width: auto;
+    min-width: 7rem;
+  }
+
+  @media (max-width: 40rem) {
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: block;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      border: 0;
+      padding: 0.15rem 0;
+    }
+
+    td::before {
+      content: attr(data-label);
+      color: var(--muted);
+      font-weight: 600;
+    }
+  }
+</style>
+
+<h1>Каталог</h1>
+
+<a class="button" href="/catalog/new">Новая карточка</a>
+
+<form method="get" action="/catalog" class="card catalog-filters">
+  <label for="q">Поиск по названию или CAT</label>
+  <input
+    id="q"
+    name="q"
+    type="search"
+    value="{{ search }}"
+    placeholder="Например, хлеб или CAT-0001"
+    autocomplete="off"
+    maxlength="100"
+  >
+
+  <label for="group_id">Группа</label>
+  <select id="group_id" name="group_id">
+    <option value="">Все группы</option>
+    {% for group in groups %}
+    <option value="{{ group.id }}" {% if selected_group_id == group.id %}selected{% endif %}>
+      {{ group.name }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <label for="status">Статус</label>
+  <select id="status" name="status">
+    <option value="">Все статусы</option>
+    {% for value, label in status_options %}
+    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+      {{ label }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <div class="catalog-actions">
+    <button type="submit" class="button">Показать</button>
+    <a class="button secondary" href="/catalog">Сбросить</a>
+  </div>
+</form>
+
+<div class="card">
+  <p>Найдено: <strong>{{ page.total }}</strong></p>
+
+  {% if page.items %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Название</th>
+          <th scope="col">CAT</th>
+          <th scope="col">Группа</th>
+          <th scope="col">Единица</th>
+          <th scope="col">Статус</th>
+          <th scope="col">Продажа</th>
+          <th scope="col">Изменено</th>
+          <th scope="col">Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in page.items %}
+        <tr>
+          <td data-label="Название">{{ item.name }}</td>
+          <td data-label="CAT">{{ item.cat }}</td>
+          <td data-label="Группа">{{ item.group_name or "—" }}</td>
+          <td data-label="Единица">{{ item.unit }}</td>
+          <td data-label="Статус">
+            {% if item.status == "legacy_imported" %}Импортирована{% else %}Управляемая{% endif %}
+            {% if item.draft %}<span class="muted"> · черновик</span>{% endif %}
+          </td>
+          <td data-label="Продажа">{{ "Да" if item.sellable else "Нет" }}</td>
+          <td data-label="Изменено">
+            {{ item.updated_at.strftime("%d.%m.%Y %H:%M") if item.updated_at else "—" }}
+          </td>
+          <td data-label="Действие">
+            {% if item.status == "core_managed" %}
+            <a href="/catalog/{{ item.cat }}/edit">Изменить</a>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" aria-label="Страницы каталога">
+    {% if prev_url %}
+    <a class="button secondary" href="{{ prev_url }}">Назад</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+    <span class="muted">Страница {{ page.page }} из {{ page.total_pages }}</span>
+    {% if next_url %}
+    <a class="button secondary" href="{{ next_url }}">Вперёд</a>
+    {% else %}
+    <span></span>
+    {% endif %}
+  </nav>
+  {% else %}
+  <p>Ничего не найдено.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Вход — ChitaBrita ERP{% endblock %}
+
+{% block content %}
+<h1>Вход</h1>
+{% if error %}
+<div class="card" role="alert">
+  <p class="error">{{ error }}</p>
+</div>
+{% endif %}
+<form method="post" action="/login" class="card actions">
+  <label for="username">Имя</label>
+  <input
+    id="username"
+    name="username"
+    type="text"
+    value="{{ username }}"
+    autocomplete="username"
+    autocapitalize="none"
+    required
+  >
+  <label for="password">Пароль</label>
+  <input
+    id="password"
+    name="password"
+    type="password"
+    autocomplete="current-password"
+    required
+  >
+  <button type="submit" class="button">Войти</button>
+</form>
+{% endblock %}
