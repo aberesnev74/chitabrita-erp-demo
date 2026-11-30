@@ -5,7 +5,10 @@
 {% block content %}
 <h1>ChitaBrita ERP</h1>
 <div class="card">
-  <p>Вы вошли как {{ username }}. Разделы появятся в следующих задачах.</p>
+  <p>Вы вошли как {{ username }}. Это демонстрационный срез: каталог, цена,
+  аудит и очередь изменений.</p>
+  <p><a class="button" href="/catalog">Открыть каталог</a></p>
+  <p><a class="button secondary" href="/status">Состояние</a></p>
 </div>
 <form method="post" action="/logout" class="actions">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
