@@ -60,6 +60,7 @@ pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set effective_cache_size 256MB
 
 pg_ctlcluster "$CLUSTER_VERSION" "$CLUSTER_NAME" restart \
     || pg_ctlcluster "$CLUSTER_VERSION" "$CLUSTER_NAME" start
+systemctl enable "postgresql@${CLUSTER_VERSION}-${CLUSTER_NAME}.service" >/dev/null
 
 for _ in $(seq 1 30); do
     if pg_isready -h 127.0.0.1 -p "$PORT" >/dev/null 2>&1; then
