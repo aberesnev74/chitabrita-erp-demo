@@ -46,15 +46,20 @@ if ! cluster_exists; then
     pg_createcluster "$CLUSTER_VERSION" "$CLUSTER_NAME" --port "$PORT" --start
 fi
 
-pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set listen_addresses 127.0.0.1
+pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set listen_addresses "'127.0.0.1'"
 pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set port "$PORT"
+
+# pg_conftool может записать адрес без кавычек; PostgreSQL такое не читает.
+PG_CONF="/etc/postgresql/${CLUSTER_VERSION}/${CLUSTER_NAME}/postgresql.conf"
+sed -i "s/^listen_addresses = .*/listen_addresses = '127.0.0.1'/" "$PG_CONF"
 pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set shared_buffers 64MB
 pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set max_connections 20
 pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set work_mem 2MB
 pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set maintenance_work_mem 32MB
 pg_conftool "$CLUSTER_VERSION" "$CLUSTER_NAME" set effective_cache_size 256MB
 
-pg_ctlcluster "$CLUSTER_VERSION" "$CLUSTER_NAME" restart
+pg_ctlcluster "$CLUSTER_VERSION" "$CLUSTER_NAME" restart \
+    || pg_ctlcluster "$CLUSTER_VERSION" "$CLUSTER_NAME" start
 
 for _ in $(seq 1 30); do
     if pg_isready -h 127.0.0.1 -p "$PORT" >/dev/null 2>&1; then
