@@ -28,12 +28,20 @@ MAX_PAGE_SIZE = 200
 CATALOG_STATUSES: frozenset[str] = frozenset({"legacy_imported", "core_managed"})
 
 CATALOG_COLUMNS = (
-    "id, cat, name, type, group_id, group_name, unit, status, draft, sellable, "
-    "stock_mode, tax, measure_name, version, created_at, updated_at"
+    "c.id, c.cat, c.name, c.type, c.group_id, c.group_name, c.unit, c.status, "
+    "c.draft, c.sellable, c.stock_mode, c.tax, c.measure_name, c.version, "
+    "c.created_at, c.updated_at"
 )
-CATALOG_SELECT = "SELECT " + CATALOG_COLUMNS + " FROM core.catalog_list"
-CATALOG_COUNT = "SELECT count(*) FROM core.catalog_list"
-CATALOG_ORDER = " ORDER BY name ASC, cat ASC LIMIT :limit OFFSET :offset"
+CATALOG_SELECT = (
+    "SELECT "
+    + CATALOG_COLUMNS
+    + ", (SELECT p.value FROM pricing.price_current p "
+    "WHERE p.cat = c.cat AND p.channel = 'касса' "
+    "ORDER BY p.point_id LIMIT 1) AS sale_price "
+    "FROM core.catalog_list c"
+)
+CATALOG_COUNT = "SELECT count(*) FROM core.catalog_list c"
+CATALOG_ORDER = " ORDER BY c.name ASC, c.cat ASC LIMIT :limit OFFSET :offset"
 
 # Отдельное представление для формы редактирования: список `catalog_list`
 # намеренно не отдаёт закупочную цену, а форме она нужна для заполнения.
@@ -101,6 +109,7 @@ class CatalogRow:
     version: int
     created_at: datetime
     updated_at: datetime
+    sale_price: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +189,9 @@ def _catalog_row(row: Mapping[Any, Any]) -> CatalogRow:
         status=str(row["status"]),
         draft=bool(row["draft"]),
         sellable=bool(row["sellable"]),
+        sale_price=(
+            Decimal(str(row["sale_price"])) if row.get("sale_price") is not None else None
+        ),
         stock_mode=str(row["stock_mode"]),
         tax=str(row["tax"]) if row["tax"] is not None else None,
         measure_name=str(row["measure_name"]) if row["measure_name"] is not None else None,

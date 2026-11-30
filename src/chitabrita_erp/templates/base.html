@@ -5,15 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>{% block title %}ChitaBrita ERP{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f5f2ec;
-      --surface: #ffffff;
-      --text: #1f1b16;
-      --muted: #6b5f52;
-      --accent: #8a4b1f;
-      --accent-text: #ffffff;
-      --border: #d9d2c7;
+      --bg: #f7f0e4;
+      --paper: #fffdf8;
+      --paper-2: #f3e9da;
+      --ink: #26292e;
+      --muted: #6b5b4b;
+      --line: #dccbb4;
+      --accent: #e9a227;
+      --accent-2: #f07c1e;
+      --red: #e2372c;
+      --serif: Lora, Georgia, serif;
+      --sans: "Golos Text", "Segoe UI", sans-serif;
+      --ring: rgba(233, 162, 39, 0.35);
     }
 
     * {
@@ -23,37 +31,74 @@
     body {
       margin: 0;
       background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      font-family: var(--sans);
       font-size: 1rem;
-      line-height: 1.5;
+      line-height: 1.55;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
 
     .container {
       width: 100%;
-      max-width: 40rem;
+      max-width: 72rem;
       margin: 0 auto;
-      padding: 1rem;
+      padding: 1.25rem 1.5rem;
     }
 
     .site-header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(247, 240, 228, 0.95);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
     }
 
     .site-header .container {
-      padding-top: 0.75rem;
-      padding-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-top: 0.8rem;
+      padding-bottom: 0.8rem;
     }
 
     .brand {
-      color: var(--accent);
-      font-size: 1.125rem;
-      font-weight: 700;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-weight: 600;
       text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transform: translateY(0.15rem);
+    }
+
+    .brand-note {
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
     }
 
     main {
@@ -63,13 +108,18 @@
     main .container {
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 1.25rem;
+      padding-top: 1.75rem;
+      padding-bottom: 2.75rem;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.5rem;
-      line-height: 1.25;
+      font-family: var(--serif);
+      font-size: clamp(1.8rem, 2.6vw, 2.3rem);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
     }
 
     p {
@@ -77,79 +127,220 @@
       color: var(--muted);
     }
 
-    .actions {
+    .page-head {
       display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .page-subtitle {
+      margin-top: 0.35rem;
+      font-size: 0.95rem;
     }
 
     .button,
     button,
     a.button {
-      display: block;
-      width: 100%;
-      min-height: 3rem;
-      padding: 0.75rem 1rem;
-      border: 1px solid transparent;
-      border-radius: 0.75rem;
-      background: var(--accent);
-      color: var(--accent-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      min-height: 2.75rem;
+      padding: 0.65rem 1.3rem;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--bg);
       font: inherit;
-      font-size: 1.125rem;
+      font-size: 0.95rem;
       font-weight: 600;
       text-align: center;
       text-decoration: none;
       cursor: pointer;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .button:hover,
+    button:hover,
+    a.button:hover {
+      background: #3d3027;
+      border-color: #3d3027;
+      color: var(--bg);
     }
 
     .button:focus-visible,
     button:focus-visible,
     a.button:focus-visible {
-      outline: 3px solid var(--accent);
+      outline: 3px solid var(--ring);
       outline-offset: 2px;
+    }
+
+    .button.secondary,
+    a.button.secondary {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .button.secondary:hover,
+    a.button.secondary:hover {
+      background: var(--ink);
+      color: var(--bg);
     }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      padding: 1rem;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1.25rem;
+      box-shadow: 0 10px 28px rgba(50, 35, 20, 0.05);
     }
 
     label {
+      font-size: 0.88rem;
       font-weight: 600;
+      color: var(--ink);
     }
 
     input[type="text"],
-    input[type="password"] {
+    input[type="password"],
+    input[type="search"],
+    input[type="number"],
+    select,
+    textarea {
       display: block;
       width: 100%;
-      min-height: 3rem;
-      padding: 0.75rem 1rem;
-      border: 1px solid var(--border);
-      border-radius: 0.75rem;
-      background: var(--surface);
-      color: var(--text);
+      min-height: 2.75rem;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
       font: inherit;
-      font-size: 1.125rem;
+      font-size: 1rem;
     }
 
     input[type="text"]:focus-visible,
-    input[type="password"]:focus-visible {
-      outline: 3px solid var(--accent);
-      outline-offset: 2px;
+    input[type="password"]:focus-visible,
+    input[type="search"]:focus-visible,
+    input[type="number"]:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid var(--ring);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    input[type="checkbox"] {
+      width: 1.15rem;
+      height: 1.15rem;
+      accent-color: var(--accent);
+    }
+
+    .actions,
+    .catalog-form,
+    .price-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      width: 100%;
+      max-width: 46rem;
+      margin-inline: auto;
+    }
+
+    .actions .button,
+    .form-actions .button {
+      width: 100%;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-top: 0.5rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.25rem;
+    }
+
+    .checkbox-row label {
+      font-size: 0.975rem;
+      font-weight: 500;
+    }
+
+    .back-link {
+      align-self: flex-start;
+      width: auto;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .muted {
+      color: var(--muted);
     }
 
     .error {
-      color: #8a1f1f;
+      color: #9b2c23;
       font-weight: 600;
+    }
+
+    .banner {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.95rem;
+    }
+
+    .banner.ok {
+      background: #f4ead3;
+      color: #4d3a1c;
+    }
+
+    .banner.draft,
+    .banner.warn {
+      background: #f8e7c4;
+      color: #5a3a0e;
+    }
+
+    .banner.readonly {
+      background: var(--paper-2);
+      color: var(--muted);
+    }
+
+    @media (min-width: 40rem) {
+      .form-actions {
+        flex-direction: row;
+      }
+
+      .form-actions .button {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 48rem) {
+      .container {
+        padding-inline: 1rem;
+      }
     }
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="/">ChitaBrita ERP</a>
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">ЧБ</span>
+        <span>ChitaBrita</span>
+        <span class="brand-note">ERP · демо</span>
+      </a>
     </div>
   </header>
   <main>

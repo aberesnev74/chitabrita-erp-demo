@@ -4,71 +4,160 @@
 
 {% block content %}
 <style>
-  .catalog-filters {
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(14rem, 2fr) minmax(10rem, 1fr) minmax(10rem, 1fr) auto;
+    gap: 0.75rem;
+    align-items: end;
+  }
+
+  .field {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.35rem;
+    min-width: 0;
   }
 
-  .catalog-filters label {
-    margin-bottom: -0.5rem;
+  .field label {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
-  .catalog-filters input[type="search"],
-  .catalog-filters select {
-    display: block;
-    width: 100%;
-    min-height: 3rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 1.125rem;
-  }
-
-  .catalog-actions {
+  .filter-actions {
     display: flex;
-    gap: 0.75rem;
+    gap: 0.5rem;
   }
 
-  .catalog-actions .button {
-    flex: 1;
+  .filter-actions .button {
+    width: auto;
   }
 
-  .button.secondary {
-    background: var(--surface);
-    color: var(--accent);
-    border-color: var(--accent);
+  .table-card {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .table-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table-head p {
+    font-size: 0.95rem;
   }
 
   .table-wrap {
     overflow-x: auto;
   }
 
-  table {
+  .catalog-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.95rem;
   }
 
-  th,
-  td {
-    padding: 0.5rem 0.4rem;
-    border-bottom: 1px solid var(--border);
+  .catalog-table th {
+    padding: 0.7rem 1rem;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     text-align: left;
-    vertical-align: top;
-  }
-
-  th {
+    text-transform: uppercase;
     white-space: nowrap;
-    color: var(--muted);
-    font-weight: 600;
   }
 
-  .muted {
+  .catalog-table td {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  .catalog-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .catalog-table tbody tr:hover {
+    background: #fbf6ec;
+  }
+
+  .product-cell {
+    min-width: 15rem;
+  }
+
+  .product-link {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .product-link:hover {
+    color: var(--accent-2);
+    text-decoration: underline;
+  }
+
+  .product-sub {
+    display: block;
+    margin-top: 0.15rem;
     color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .price-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .pill.yes {
+    background: #f4ead3;
+    color: #4d3a1c;
+  }
+
+  .pill.no {
+    background: #f6d9d5;
+    color: #8c2a24;
+  }
+
+  .actions-cell {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .link-button {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+
+  .link-button:hover {
+    color: var(--accent-2);
+  }
+
+  .empty {
+    padding: 2rem 1.25rem;
+    text-align: center;
   }
 
   .pagination {
@@ -76,7 +165,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    margin-top: 0.75rem;
+    padding: 0.9rem 1.25rem;
+    border-top: 1px solid var(--line);
   }
 
   .pagination .button {
@@ -84,113 +174,181 @@
     min-width: 7rem;
   }
 
-  @media (max-width: 40rem) {
-    thead {
+  @media (max-width: 64rem) {
+    .filters {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .filter-actions {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .filters {
+      grid-template-columns: 1fr;
+    }
+
+    .catalog-table thead {
       display: none;
     }
 
-    tr {
+    .catalog-table,
+    .catalog-table tbody,
+    .catalog-table tr,
+    .catalog-table td {
       display: block;
-      padding: 0.5rem 0;
-      border-bottom: 1px solid var(--border);
+      width: 100%;
     }
 
-    td {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
+    .catalog-table tr {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .catalog-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .catalog-table td {
+      padding: 0.2rem 0;
       border: 0;
-      padding: 0.15rem 0;
+      text-align: left;
     }
 
-    td::before {
-      content: attr(data-label);
+    .catalog-table td[data-label]::before {
+      content: attr(data-label) ": ";
       color: var(--muted);
+      font-size: 0.8rem;
       font-weight: 600;
+    }
+
+    .product-cell {
+      min-width: 0;
+      margin-bottom: 0.35rem;
+    }
+
+    .price-cell {
+      text-align: left;
+    }
+
+    .actions-cell {
+      margin-top: 0.5rem;
+      text-align: left;
     }
   }
 </style>
 
-<h1>Каталог</h1>
+<div class="page-head">
+  <div>
+    <h1>Каталог</h1>
+    <p class="page-subtitle">
+      Демонстрационные позиции. Нажмите на название, чтобы открыть карточку.
+    </p>
+  </div>
+  <a class="button" href="/catalog/new">Новая карточка</a>
+</div>
 
-<a class="button" href="/catalog/new">Новая карточка</a>
+<form method="get" action="/catalog" class="card filters">
+  <div class="field">
+    <label for="q">Поиск по названию или CAT</label>
+    <input
+      id="q"
+      name="q"
+      type="search"
+      value="{{ search }}"
+      placeholder="Например, демо-хлеб или CAT-0001"
+      autocomplete="off"
+      maxlength="100"
+    >
+  </div>
 
-<form method="get" action="/catalog" class="card catalog-filters">
-  <label for="q">Поиск по названию или CAT</label>
-  <input
-    id="q"
-    name="q"
-    type="search"
-    value="{{ search }}"
-    placeholder="Например, хлеб или CAT-0001"
-    autocomplete="off"
-    maxlength="100"
-  >
+  <div class="field">
+    <label for="group_id">Группа</label>
+    <select id="group_id" name="group_id">
+      <option value="">Все группы</option>
+      {% for group in groups %}
+      <option value="{{ group.id }}" {% if selected_group_id == group.id %}selected{% endif %}>
+        {{ group.name }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
 
-  <label for="group_id">Группа</label>
-  <select id="group_id" name="group_id">
-    <option value="">Все группы</option>
-    {% for group in groups %}
-    <option value="{{ group.id }}" {% if selected_group_id == group.id %}selected{% endif %}>
-      {{ group.name }}
-    </option>
-    {% endfor %}
-  </select>
+  <div class="field">
+    <label for="status">Статус</label>
+    <select id="status" name="status">
+      <option value="">Все статусы</option>
+      {% for value, label in status_options %}
+      <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+        {{ label }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
 
-  <label for="status">Статус</label>
-  <select id="status" name="status">
-    <option value="">Все статусы</option>
-    {% for value, label in status_options %}
-    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
-      {{ label }}
-    </option>
-    {% endfor %}
-  </select>
-
-  <div class="catalog-actions">
+  <div class="filter-actions">
     <button type="submit" class="button">Показать</button>
     <a class="button secondary" href="/catalog">Сбросить</a>
   </div>
 </form>
 
-<div class="card">
-  <p>Найдено: <strong>{{ page.total }}</strong></p>
+<div class="card table-card">
+  <div class="table-head">
+    <p>Найдено: <strong>{{ page.total }}</strong></p>
+  </div>
 
   {% if page.items %}
   <div class="table-wrap">
-    <table>
+    <table class="catalog-table">
       <thead>
         <tr>
-          <th scope="col">Название</th>
-          <th scope="col">CAT</th>
+          <th scope="col">Товар</th>
           <th scope="col">Группа</th>
-          <th scope="col">Единица</th>
-          <th scope="col">Статус</th>
+          <th scope="col" style="text-align: right">Цена</th>
           <th scope="col">Продажа</th>
           <th scope="col">Изменено</th>
-          <th scope="col">Действие</th>
+          <th scope="col" style="text-align: right">Действие</th>
         </tr>
       </thead>
       <tbody>
         {% for item in page.items %}
         <tr>
-          <td data-label="Название">{{ item.name }}</td>
-          <td data-label="CAT">{{ item.cat }}</td>
-          <td data-label="Группа">{{ item.group_name or "—" }}</td>
-          <td data-label="Единица">{{ item.unit }}</td>
-          <td data-label="Статус">
-            {% if item.status == "legacy_imported" %}Импортирована{% else %}Управляемая{% endif %}
-            {% if item.draft %}<span class="muted"> · черновик</span>{% endif %}
-          </td>
-          <td data-label="Продажа">{{ "Да" if item.sellable else "Нет" }}</td>
-          <td data-label="Изменено">
-            {{ item.updated_at.strftime("%d.%m.%Y %H:%M") if item.updated_at else "—" }}
-          </td>
-          <td data-label="Действие">
+          <td class="product-cell" data-label="Товар">
             {% if item.status == "core_managed" %}
-            <a href="/catalog/{{ item.cat }}/edit">Изменить</a>
+            <a class="product-link" href="/catalog/{{ item.cat }}/edit">{{ item.name }}</a>
+            {% else %}
+            <span>{{ item.name }}</span>
+            {% endif %}
+            <span class="product-sub">
+              {{ item.cat }} · {{ item.unit }} ·
+              {% if item.status == "legacy_imported" %}импортирована{% else %}управляемая{% endif %}
+              {% if item.draft %} · черновик{% endif %}
+            </span>
+          </td>
+          <td data-label="Группа">{{ item.group_name or "—" }}</td>
+          <td class="price-cell" data-label="Цена">
+            {% if item.sale_price is not none %}
+            {{ "%.2f"|format(item.sale_price) }} ₽
             {% else %}
             <span class="muted">—</span>
+            {% endif %}
+          </td>
+          <td data-label="Продажа">
+            {% if item.sellable %}
+            <span class="pill yes">Да</span>
+            {% else %}
+            <span class="pill no">Нет</span>
+            {% endif %}
+          </td>
+          <td class="muted" data-label="Изменено">
+            {{ item.updated_at.strftime("%d.%m.%Y %H:%M") if item.updated_at else "—" }}
+          </td>
+          <td class="actions-cell" data-label="Действие">
+            {% if item.status == "core_managed" %}
+            <a class="link-button" href="/catalog/{{ item.cat }}/edit">Изменить</a>
+            {% else %}
+            <span class="muted">только чтение</span>
             {% endif %}
           </td>
         </tr>
@@ -213,7 +371,7 @@
     {% endif %}
   </nav>
   {% else %}
-  <p>Ничего не найдено.</p>
+  <p class="empty">Ничего не найдено.</p>
   {% endif %}
 </div>
 {% endblock %}

@@ -3,77 +3,6 @@
 {% block title %}Цена {{ cat }} — ChitaBrita ERP{% endblock %}
 
 {% block content %}
-<style>
-  .price-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .price-form label {
-    margin-bottom: -0.5rem;
-  }
-
-  .price-form input {
-    display: block;
-    width: 100%;
-    min-height: 3rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 1.125rem;
-  }
-
-  .price-form input:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .form-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .form-actions .button.secondary,
-  .back-link {
-    background: var(--surface);
-    color: var(--accent);
-    border-color: var(--accent);
-  }
-
-  .banner {
-    padding: 0.75rem 1rem;
-    border-radius: 0.75rem;
-    border: 1px solid var(--border);
-  }
-
-  .banner.ok {
-    background: #eaf4e6;
-    color: #2f5a22;
-    border-color: #b8d6a8;
-  }
-
-  .banner.warn {
-    background: #fdf3e3;
-    color: #6b4a12;
-    border-color: #e6c98c;
-  }
-
-  .banner.readonly {
-    background: #f2efe9;
-    color: var(--muted);
-  }
-
-  .hint {
-    color: var(--muted);
-    font-size: 0.95rem;
-  }
-</style>
-
 <h1>Цена: {{ name }}</h1>
 <p>Карточка {{ cat }}</p>
 
@@ -132,5 +61,5 @@
 <a class="button back-link" href="/catalog/{{ cat }}/edit">К карточке</a>
 {% endif %}
 
-<a class="button back-link" href="/catalog">Вернуться к каталогу</a>
+<a class="button secondary back-link" href="/catalog">Вернуться к каталогу</a>
 {% endblock %}
